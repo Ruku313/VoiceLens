@@ -1,3 +1,5 @@
+import { useSession } from "next-auth/react";
+import { supabase } from "@/lib/supabaseClient";
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -34,6 +36,45 @@ export default function LiveStreamPage({ onRecordingComplete }: LiveStreamPagePr
   const [isPlaying, setIsPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
+
+
+// 1. Grab the current user session from NextAuth
+  const { data: session } = useSession();
+
+  // 2. Define the Database Sync Handler
+  const saveToDatabase = async () => {
+    // If no one is logged in, exit the function silently
+    if (!session?.user?.email) {
+      console.log("No user logged in, skipping database sync.");
+      return;
+    }
+
+    try {
+      // Upsert: Updates the user if they exist, or inserts them if they are new
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .upsert({ 
+          user_email: session.user.email,
+          user_name: session.user.name || "Unknown User",
+          is_active: true 
+        }, { onConflict: 'user_email' })
+        .select('user_id')
+        .single();
+
+      if (userError || !userData) throw userError;
+
+      console.log("✅ Successfully synced user to Supabase! User ID:", userData.user_id);
+      console.log("⏸️ ML Pipeline offline. Skipping audio_analyses insertion.");
+
+    } catch (error) {
+      console.error("❌ Failed to sync user to database:", error);
+    }
+  };
+
+
+
+
+
   // File upload state
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -42,6 +83,30 @@ export default function LiveStreamPage({ onRecordingComplete }: LiveStreamPagePr
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Set up Audio Simulation Hook
+  // const {
+  //   isSimulating,
+  //   countdown: simulationCountdown,
+  //   error: simulationError,
+  //   startSyntheticSimulation,
+  //   stopSyntheticSimulation,
+  //   processRecordedAudio,
+  //   stopSimulationTimer,
+  // } = useAudioSimulation({
+  //   onSimulationComplete: (blob) => {
+  //     setWavBlob(blob);
+  //     const url = URL.createObjectURL(blob);
+  //     setWavUrl(url);
+      
+  //     console.log("Audio simulation complete. WAV blob generated:", blob);
+  //     if (onRecordingComplete) {
+  //       onRecordingComplete(blob);
+  //     }
+  //   },
+  // });
+
+
+
+// Set up Audio Simulation Hook
   const {
     isSimulating,
     countdown: simulationCountdown,
@@ -57,11 +122,19 @@ export default function LiveStreamPage({ onRecordingComplete }: LiveStreamPagePr
       setWavUrl(url);
       
       console.log("Audio simulation complete. WAV blob generated:", blob);
+      
+      // TRIGGER THE DATABASE SYNC HERE
+      saveToDatabase();
+      
       if (onRecordingComplete) {
         onRecordingComplete(blob);
       }
     },
   });
+
+
+
+
 
   // Set up Audio Recorder Hook
   const {

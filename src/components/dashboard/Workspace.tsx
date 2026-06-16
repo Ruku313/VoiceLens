@@ -10,6 +10,8 @@ interface WorkspaceProps {
   onAlertTriggered?: (active: boolean) => void;
 }
 
+const phaseDurations = [10, 15, 8];//changed
+
 export default function Workspace({ callId, onVerdictReady, onAlertTriggered }: WorkspaceProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animFrameRef = useRef<number>(0);
@@ -19,7 +21,7 @@ export default function Workspace({ callId, onVerdictReady, onAlertTriggered }: 
   const [isAnalyzing, setIsAnalyzing] = useState(true);
   const [statusText, setStatusText] = useState("Initializing acoustic capture...");
 
-  const phaseDurations = [10, 15, 8]; // seconds for each phase
+  // const phaseDurations = [10, 15, 8]; // seconds for each phase
 
   // Audio visualizer
   useEffect(() => {
@@ -89,34 +91,70 @@ export default function Workspace({ callId, onVerdictReady, onAlertTriggered }: 
   }, []);
 
   // Phase progression timer
+  // useEffect(() => {
+  //   if (!isAnalyzing) return;
+
+  //   const interval = setInterval(() => {
+  //     setPhaseElapsed((prev) => {
+  //       const nextElapsed = prev + 1;
+  //       if (nextElapsed >= phaseDurations[currentPhase]) {
+  //         // Move to next phase
+  //         if (currentPhase < 2) {
+  //           setCurrentPhase((p) => p + 1);
+  //           return 0;
+  //         } else {
+  //           // Analysis complete
+  //           setIsAnalyzing(false);
+  //           const finalConfidence = Math.floor(Math.random() * 40) + 55; // 55-94%
+  //           setConfidence(finalConfidence);
+  //           const isSynthetic = finalConfidence > 60;
+  //           if (isSynthetic && onAlertTriggered) onAlertTriggered(true);
+  //           if (onVerdictReady) onVerdictReady(isSynthetic, finalConfidence);
+  //           return prev;
+  //         }
+  //       }
+  //       return nextElapsed;
+  //     });
+  //   }, 1000);
+
+  //   return () => clearInterval(interval);
+  // }, [isAnalyzing, currentPhase, onVerdictReady, onAlertTriggered]);
+
+
+// 1. Pure time-keeper: Only increments elapsed time
   useEffect(() => {
     if (!isAnalyzing) return;
 
     const interval = setInterval(() => {
-      setPhaseElapsed((prev) => {
-        const nextElapsed = prev + 1;
-        if (nextElapsed >= phaseDurations[currentPhase]) {
-          // Move to next phase
-          if (currentPhase < 2) {
-            setCurrentPhase((p) => p + 1);
-            return 0;
-          } else {
-            // Analysis complete
-            setIsAnalyzing(false);
-            const finalConfidence = Math.floor(Math.random() * 40) + 55; // 55-94%
-            setConfidence(finalConfidence);
-            const isSynthetic = finalConfidence > 60;
-            if (isSynthetic && onAlertTriggered) onAlertTriggered(true);
-            if (onVerdictReady) onVerdictReady(isSynthetic, finalConfidence);
-            return prev;
-          }
-        }
-        return nextElapsed;
-      });
+      setPhaseElapsed((prev) => prev + 1);
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isAnalyzing, currentPhase, onVerdictReady, onAlertTriggered]);
+  }, [isAnalyzing]);
+
+  // 2. Side-effect handler: Watches time and triggers alerts safely
+  useEffect(() => {
+    if (!isAnalyzing) return;
+
+    if (phaseElapsed >= phaseDurations[currentPhase]) {
+      if (currentPhase < 2) {
+        // Move to next phase
+        setCurrentPhase((p) => p + 1);
+        setPhaseElapsed(0);
+      } else {
+        // Analysis complete
+        setIsAnalyzing(false);
+        const finalConfidence = Math.floor(Math.random() * 40) + 55; // 55-94%
+        setConfidence(finalConfidence);
+        const isSynthetic = finalConfidence > 60;
+        
+        if (isSynthetic && onAlertTriggered) onAlertTriggered(true);
+        if (onVerdictReady) onVerdictReady(isSynthetic, finalConfidence);
+      }
+    }
+  }, [phaseElapsed, currentPhase, isAnalyzing, onAlertTriggered, onVerdictReady]);
+
+
 
   // Confidence ramp during analysis
   useEffect(() => {
