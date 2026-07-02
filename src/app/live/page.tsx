@@ -566,7 +566,7 @@ export default function LiveStreamPage({ onRecordingComplete }: LiveStreamPagePr
                           animation: isStreaming
                             ? `voice-bar ${0.6 + (i % 4) * 0.15}s ease-in-out infinite alternate`
                             : "none",
-                          animationDelay: `${(i % 5) * 0.1}s`,
+                          //animationDelay: `${(i % 5) * 0.1}s`,
                           height: isStreaming ? "100%" : "15%",
                         }}
                       />
