@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import Navbar from "@/components/layout/Navbar";
 import SystemTicker from "@/components/layout/SystemTicker";
 
@@ -43,6 +45,18 @@ export default function ArchivePage() {
     },
   ];
 
+
+
+const [records, setRecords] = useState(archivedRecords);
+
+  const handleRemove = (idToRemove: string) => {
+    setRecords((currentRecords) => 
+      currentRecords.filter((record) => record.id !== idToRemove)
+    );
+  };
+
+
+
   return (
     <div className="min-h-screen flex flex-col relative">
       {/* Background orbs */}
@@ -79,7 +93,7 @@ export default function ArchivePage() {
                 Flagged Caller IDs
               </h3>
               <div className="font-sans text-[12px] font-medium uppercase tracking-wider text-on-surface-variant bg-surface-variant/20 px-4 py-2 rounded-full border border-outline-variant/30">
-                Total Records: {archivedRecords.length}
+                Total Records: {records.length}
               </div>
             </div>
 
@@ -99,10 +113,13 @@ export default function ArchivePage() {
                     <th className="py-4 px-6 font-sans text-[12px] font-medium tracking-wider uppercase text-on-surface-variant text-right">
                       Confidence
                     </th>
+                    <th className="py-4 px-6 font-sans text-[12px] font-medium tracking-wider uppercase text-on-surface-variant text-right">
+                      Action
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {archivedRecords.map((record) => (
+                  {records.map((record) => (
                     <tr
                       key={record.id}
                       className="border-b border-outline-variant/10 hover:bg-surface-variant/10 transition-colors"
@@ -135,6 +152,20 @@ export default function ArchivePage() {
                           {record.confidence}%
                         </div>
                       </td>
+
+
+                        <td className="py-4 px-6 text-right">
+                          <button
+                            onClick={() => handleRemove(record.id)}
+                            className="text-on-surface-variant hover:text-error transition-colors p-2 rounded-full hover:bg-surface-variant/20"
+                            title="Remove from view"
+                          >
+                            <span className="material-symbols-outlined text-[20px]">
+                              delete
+                            </span>
+                          </button>
+                        </td>
+
                     </tr>
                   ))}
                 </tbody>
