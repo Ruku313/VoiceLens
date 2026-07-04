@@ -27,6 +27,7 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
     const saved = localStorage.getItem("voicelens-theme") as Theme | null;
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const initial = saved || (prefersDark ? "dark" : "light");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTheme(initial);
     setMounted(true);
   }, []);

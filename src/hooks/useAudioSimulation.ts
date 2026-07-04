@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { SimulationMode, SimulationParams } from "@/types/audio";
 import { encodeWAV } from "@/utils/wav";
-
+import { useAudio } from "@/context/AudioContext"; // Adjust path as needed
 // Helper DSP functions
-function applyJitter(input: any, jitterMs: number, sampleRate: number): any {
+function applyJitter(input: Float32Array, jitterMs: number, sampleRate: number): Float32Array {
   const output = new Float32Array(input.length);
   const maxDelay = (jitterMs / 1000) * sampleRate;
   
@@ -35,7 +35,7 @@ function applyJitter(input: any, jitterMs: number, sampleRate: number): any {
   return output;
 }
 
-function applyNoise(input: any, noiseValue: number): any {
+function applyNoise(input: Float32Array, noiseValue: number): Float32Array {
   const output = new Float32Array(input.length);
   const amplitude = (noiseValue / 100) * 0.08;
   for (let i = 0; i < input.length; i++) {
@@ -46,7 +46,7 @@ function applyNoise(input: any, noiseValue: number): any {
   return output;
 }
 
-function applyPacketLoss(input: any, lossPercent: number, sampleRate: number): any {
+function applyPacketLoss(input: Float32Array, lossPercent: number, sampleRate: number): Float32Array {
   const output = new Float32Array(input);
   const blockSizeMs = 30; // 30ms packets
   const blockSize = Math.floor((blockSizeMs / 1000) * sampleRate);
@@ -65,9 +65,11 @@ function applyPacketLoss(input: any, lossPercent: number, sampleRate: number): a
 
 interface UseAudioSimulationProps {
   onSimulationComplete?: (wavBlob: Blob) => void;
+  onChunkReady?: (wavBlob: Blob, chunkIndex: number) => void;
 }
 
-export function useAudioSimulation({ onSimulationComplete }: UseAudioSimulationProps = {}) {
+export function useAudioSimulation({ onSimulationComplete, onChunkReady }: UseAudioSimulationProps = {}) {
+  const { setSimulationData, setChunkResults } = useAudio();
   const [isSimulating, setIsSimulating] = useState(false);
   const [countdown, setCountdown] = useState(15);
   const [error, setError] = useState<string | null>(null);
@@ -122,7 +124,7 @@ export function useAudioSimulation({ onSimulationComplete }: UseAudioSimulationP
       lpFilter.type = "lowpass";
       // 100 -> 800Hz, 0 -> 20000Hz (linear mapping)
       const lpFreq = 20000 - (params.acousticDegradation / 100) * 19200;
-      lpFilter.frequency.setValueAtTime(lpFreq, 0);
+      lpFilter.frequency.setValueAtTime(Math.min(lpFreq,8000), 0);
 
       const hpFilter = offlineCtx.createBiquadFilter();
       hpFilter.type = "highpass";
@@ -139,7 +141,7 @@ export function useAudioSimulation({ onSimulationComplete }: UseAudioSimulationP
     source.start(0);
 
     const filteredBuffer = await offlineCtx.startRendering();
-    let samples: any = filteredBuffer.getChannelData(0);
+    let samples: Float32Array = filteredBuffer.getChannelData(0);
 
     // 2. Network Jitter Simulation
     if (params.networkJitter > 0) {
@@ -173,40 +175,13 @@ export function useAudioSimulation({ onSimulationComplete }: UseAudioSimulationP
     const arrayBuffer = await response.arrayBuffer();
 
     if (!audioContextRef.current) {
-      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+      audioContextRef.current = new (window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)();
     }
     const audioCtx = audioContextRef.current;
     const decodedBuffer = await audioCtx.decodeAudioData(arrayBuffer);
     syntheticBufferRef.current = decodedBuffer;
     return decodedBuffer;
   }, []);
-
-  // Start synthetic stream simulation (which triggers a countdown timer)
-  const startSyntheticSimulation = useCallback(async (params: SimulationParams) => {
-    setError(null);
-    setCountdown(15);
-    setIsSimulating(true);
-    startTimeRef.current = Date.now();
-
-    try {
-      // Preload voice sample to verify availability
-      await preloadSyntheticSample();
-
-      let timeLeft = 15;
-      timerRef.current = setInterval(async () => {
-        timeLeft -= 1;
-        setCountdown(timeLeft);
-        if (timeLeft <= 0) {
-          await stopSyntheticSimulation(params);
-        }
-      }, 1000);
-
-    } catch (err: any) {
-      console.error("Simulation initialization error:", err);
-      setError(err.message || "Failed to initialize synthetic audio stream.");
-      setIsSimulating(false);
-    }
-  }, [preloadSyntheticSample]);
 
   // Stop synthetic stream simulation, slice the buffer based on elapsed time, and process
   const stopSyntheticSimulation = useCallback(async (params: SimulationParams) => {
@@ -223,7 +198,7 @@ export function useAudioSimulation({ onSimulationComplete }: UseAudioSimulationP
       const elapsedSamples = Math.round(elapsedSeconds * sampleRate);
 
       if (!audioContextRef.current) {
-        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+        audioContextRef.current = new (window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)();
       }
       const audioCtx = audioContextRef.current;
       const slicedBuffer = audioCtx.createBuffer(
@@ -241,14 +216,89 @@ export function useAudioSimulation({ onSimulationComplete }: UseAudioSimulationP
       // Process sliced buffer through pipeline
       const wavBlob = await processPipeline(slicedBuffer, "synthetic", params);
 
+      setSimulationData(wavBlob);
+
       if (onSimulationComplete) {
         onSimulationComplete(wavBlob);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error in synthetic simulation processing:", err);
       setError("Failed to process synthetic audio stream.");
     }
   }, [stopSimulationTimer, preloadSyntheticSample, processPipeline, onSimulationComplete]);
+
+  // Start synthetic stream simulation (which triggers a countdown timer)
+  const startSyntheticSimulation = useCallback(async (params: SimulationParams) => {
+    setError(null);
+    setCountdown(15);
+    setIsSimulating(true);
+    startTimeRef.current = Date.now();
+
+    try {
+      // Preload voice sample to verify availability
+      await preloadSyntheticSample();
+
+      let timeLeft = 15;
+      let lastChunkIdx = -1;
+      timerRef.current = setInterval(async () => {
+        timeLeft -= 1;
+        setCountdown(timeLeft);
+
+        const elapsed = 15 - timeLeft;
+        if (elapsed > 0 && elapsed % 3 === 0) {
+          const chunkIdx = Math.floor(elapsed / 3) - 1;
+          if (chunkIdx > lastChunkIdx) {
+            lastChunkIdx = chunkIdx;
+            try {
+              const cleanBuffer = await preloadSyntheticSample();
+              const sampleRate = cleanBuffer.sampleRate;
+              const startSec = chunkIdx * 3;
+              const endSec = (chunkIdx + 1) * 3;
+              const startSample = Math.round(startSec * sampleRate);
+              const endSample = Math.round(endSec * sampleRate);
+              const durationSamples = endSample - startSample;
+
+              if (!audioContextRef.current) {
+                audioContextRef.current = new (window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)();
+              }
+              const audioCtx = audioContextRef.current;
+
+              const slicedBuffer = audioCtx.createBuffer(
+                cleanBuffer.numberOfChannels,
+                durationSamples,
+                sampleRate
+              );
+
+              for (let ch = 0; ch < cleanBuffer.numberOfChannels; ch++) {
+                const inputData = cleanBuffer.getChannelData(ch);
+                const slicedData = slicedBuffer.getChannelData(ch);
+                slicedData.set(inputData.subarray(startSample, endSample));
+              }
+
+              // Run slicedBuffer through processPipeline to apply acoustic degradation, jitter, noise, packet loss
+              const chunkWavBlob = await processPipeline(slicedBuffer, "synthetic", params);
+
+              if (onChunkReady) {
+                onChunkReady(chunkWavBlob, chunkIdx);
+              }
+            } catch (err) {
+              console.error("Error processing simulated chunk:", err);
+            }
+          }
+        }
+
+        if (timeLeft <= 0) {
+          await stopSyntheticSimulation(params);
+        }
+      }, 1000);
+
+    } catch (err) {
+      console.error("Simulation initialization error:", err);
+      const errMsg = err instanceof Error ? err.message : "Failed to initialize synthetic audio stream.";
+      setError(errMsg);
+      setIsSimulating(false);
+    }
+  }, [preloadSyntheticSample, stopSyntheticSimulation]);
 
   // Process a recorded buffer (for biological / hybrid modes)
   const processRecordedAudio = useCallback(async (
@@ -260,11 +310,12 @@ export function useAudioSimulation({ onSimulationComplete }: UseAudioSimulationP
     setIsSimulating(true);
     try {
       const wavBlob = await processPipeline(recordedBuffer, mode, params);
+      setSimulationData(wavBlob);
       setIsSimulating(false);
       if (onSimulationComplete) {
         onSimulationComplete(wavBlob);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error processing recorded audio:", err);
       setError("Failed to process audio simulation.");
       setIsSimulating(false);

@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 
 interface Phase {
   name: string;
@@ -15,9 +14,9 @@ interface TimelineTrackerProps {
 
 export default function TimelineTracker({ currentPhase, elapsed }: TimelineTrackerProps) {
   const phases: Phase[] = [
-    { name: "PHASE 1", label: "Acoustic Fingerprinting", duration: 10 },
-    { name: "PHASE 2", label: "Deep Neural Analysis", duration: 15 },
-    { name: "PHASE 3", label: "Verdict Compilation", duration: 8 },
+    { name: "PHASE 1", label: "Acoustic Fingerprinting", duration: 3.5 },
+    { name: "PHASE 2", label: "Deep Neural Analysis", duration: 3.5 },
+    { name: "PHASE 3", label: "Verdict Compilation", duration: 2 },
   ];
 
   return (
@@ -32,21 +31,20 @@ export default function TimelineTracker({ currentPhase, elapsed }: TimelineTrack
           const progress = isCompleted
             ? 100
             : isActive
-            ? Math.min((elapsed / phase.duration) * 100, 100)
-            : 0;
+              ? Math.min((elapsed / phase.duration) * 100, 100)
+              : 0;
 
           return (
             <div key={phase.name} className="flex items-start gap-4">
               {/* Step indicator */}
               <div className="flex flex-col items-center pt-0.5">
                 <div
-                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-medium border transition-all duration-500 ${
-                    isCompleted
-                      ? "bg-primary text-on-primary border-primary"
-                      : isActive
+                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-medium border transition-all duration-500 ${isCompleted
+                    ? "bg-primary text-on-primary border-primary"
+                    : isActive
                       ? "bg-surface border-primary text-primary"
                       : "bg-surface border-outline-variant text-secondary"
-                  }`}
+                    }`}
                 >
                   {isCompleted ? (
                     <span className="material-symbols-outlined text-[16px]">check</span>
@@ -56,9 +54,8 @@ export default function TimelineTracker({ currentPhase, elapsed }: TimelineTrack
                 </div>
                 {index < phases.length - 1 && (
                   <div
-                    className={`w-[2px] h-8 mt-1 transition-colors duration-500 ${
-                      isCompleted ? "bg-primary" : "bg-outline-variant/30"
-                    }`}
+                    className={`w-[2px] h-8 mt-1 transition-colors duration-500 ${isCompleted ? "bg-primary" : "bg-outline-variant/30"
+                      }`}
                   />
                 )}
               </div>
@@ -67,9 +64,8 @@ export default function TimelineTracker({ currentPhase, elapsed }: TimelineTrack
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-baseline mb-1.5">
                   <span
-                    className={`font-sans text-[12px] font-semibold tracking-wider transition-colors duration-300 ${
-                      isActive ? "text-primary" : isCompleted ? "text-on-surface" : "text-secondary"
-                    }`}
+                    className={`font-sans text-[12px] font-semibold tracking-wider transition-colors duration-300 ${isActive ? "text-primary" : isCompleted ? "text-on-surface" : "text-secondary"
+                      }`}
                   >
                     {phase.name}
                   </span>
@@ -85,9 +81,8 @@ export default function TimelineTracker({ currentPhase, elapsed }: TimelineTrack
                   )}
                 </div>
                 <span
-                  className={`font-sans text-[13px] block mb-2 ${
-                    isActive ? "text-on-surface" : "text-secondary"
-                  }`}
+                  className={`font-sans text-[13px] block mb-2 ${isActive ? "text-on-surface" : "text-secondary"
+                    }`}
                 >
                   {phase.label}
                 </span>
