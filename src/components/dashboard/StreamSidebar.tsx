@@ -1,4 +1,6 @@
 "use client";
+import { useState, useEffect } from "react";
+import { supabase } from "@/lib/supabaseClient";
 
 interface StreamCardProps {
   callId: string;
@@ -84,11 +86,24 @@ export default function StreamSidebar({
   activeStatus,
   activeElapsed,
 }: StreamSidebarProps) {
-  const queuedStreams = [
-    { callId: "#AX-399", status: "Queued", elapsed: "--:--" },
-    { callId: "#AX-397", status: "Archived", elapsed: "01:42" },
-    { callId: "#AX-395", status: "Archived", elapsed: "00:58" },
-  ];
+
+    
+    const [archives, setArchives] = useState<any[]>([]);
+    useEffect(() => {
+    const fetchRecentArchives = async () => {
+      const { data, error } = await supabase
+        .from("audio_analyses")
+        .select("analysis_id, created_at, is_ai")
+        .order("created_at", { ascending: false })
+        .limit(5); // Only take the 5 most recent
+
+      if (!error && data) {
+        setArchives(data);
+      }
+    };
+
+    fetchRecentArchives();
+  }, []);
 
   return (
     <div className="flex flex-col gap-6 h-full">
@@ -107,18 +122,19 @@ export default function StreamSidebar({
       </div>
 
       <div className="flex flex-col gap-3 overflow-y-auto pr-1 pb-4 flex-1">
-        <StreamCard
+        {activeCallId && 
+          (<StreamCard
           callId={activeCallId}
           status={activeStatus}
           elapsed={activeElapsed}
           isActive
-        />
-        {queuedStreams.map((stream) => (
+        />)}
+        {archives.map((stream) => (
           <StreamCard
-            key={stream.callId}
-            callId={stream.callId}
-            status={stream.status}
-            elapsed={stream.elapsed}
+            key={stream.analysis_id}
+            callId={`#${stream.analysis_id.slice(0, 6).toUpperCase()}`}
+            status={stream.is_ai ? "AI Detected" : "Human"}
+            elapsed={new Date(stream.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           />
         ))}
       </div>

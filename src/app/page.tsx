@@ -1,5 +1,4 @@
 "use client";
-
 import { useState, useCallback } from "react";
 import Navbar from "@/components/layout/Navbar";
 import SystemTicker from "@/components/layout/SystemTicker";
@@ -20,7 +19,7 @@ export default function Home() {
       setVerdictConfidence(confidence);
       setTimeout(() => setVerdictActive(true), 800);
     },
-    []
+    [],
   );
 
   const handleAlertTriggered = useCallback((active: boolean) => {
@@ -54,14 +53,14 @@ export default function Home() {
 
       {/* Main content */}
       <main
-        className="flex flex-1 w-full max-w-[1440px] mx-auto gap-6 px-10"
+        className="flex flex-1 w-full max-w-/[1440px] mx-auto gap-6 px-10"
         style={{
           paddingTop: "calc(72px + 32px)",
           paddingBottom: "calc(48px + 32px)",
         }}
       >
         {/* Left sidebar – Stream list */}
-        <aside className="w-[320px] flex-shrink-0 hidden lg:block">
+        <aside className="w-[320px] /flex-shrink-0 hidden lg:block">
           <StreamSidebar
             activeCallId="#AX-402"
             activeStatus="Analyzing"

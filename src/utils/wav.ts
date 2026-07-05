@@ -1,7 +1,7 @@
 /**
  * Utility to encode PCM float samples to a 16-bit PCM Mono WAV Blob.
  */
-export function encodeWAV(samples: any, sampleRate: number): Blob {
+export function encodeWAV(samples: Float32Array, sampleRate: number): Blob {
   const buffer = new ArrayBuffer(44 + samples.length * 2);
   const view = new DataView(buffer);
 

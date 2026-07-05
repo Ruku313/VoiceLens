@@ -7,17 +7,21 @@ interface ConfidenceGaugeProps {
   label?: string;
 }
 
-export default function ConfidenceGauge({ value, label = "SYNTHETIC CONFIDENCE" }: ConfidenceGaugeProps) {
+export default function ConfidenceGauge({
+  value,
+  label = "SYNTHETIC CONFIDENCE",
+}: ConfidenceGaugeProps) {
+  const safeValue = Number(value) || 0;
   const [animatedValue, setAnimatedValue] = useState(0);
 
   useEffect(() => {
-    const timer = setTimeout(() => setAnimatedValue(value), 100);
+    const timer = setTimeout(() => setAnimatedValue(safeValue), 100);
     return () => clearTimeout(timer);
-  }, [value]);
+  }, [safeValue]);
 
   const radius = 70;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (animatedValue / 100) * circumference;
+  const offset = circumference - ((Number(animatedValue) ||0)/ 100) * circumference;
 
   const getColor = (v: number) => {
     if (v < 30) return "#22c55e";
@@ -60,7 +64,10 @@ export default function ConfidenceGauge({ value, label = "SYNTHETIC CONFIDENCE" 
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={offset}
-            style={{ transition: "stroke-dashoffset 1.5s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.5s ease" }}
+            style={{
+              transition:
+                "stroke-dashoffset 1.5s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.5s ease",
+            }}
           />
         </svg>
         {/* Center text */}

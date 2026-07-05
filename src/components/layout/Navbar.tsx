@@ -20,20 +20,26 @@ export default function Navbar() {
     <nav className="fixed top-0 left-0 right-0 w-full z-50 flex justify-between items-center px-margin-x h-header-height bg-surface/85 backdrop-blur-xl border-b border-outline-variant/30 select-none">
       <div className="flex items-center gap-8 max-w-container-max w-full mx-auto justify-between">
         <div className="flex items-center gap-8">
-          <Link href="/" className="font-sans text-[22px] font-bold tracking-tighter text-primary">
+          <Link
+            href="/"
+            className="font-sans text-[22px] font-bold tracking-tighter text-primary"
+          >
             VoiceLens
           </Link>
           <div className="hidden md:flex gap-6 items-center">
             {links.map((link) => {
-              const isActive = pathname === link.href || (link.href === "/" && (pathname === "/" || pathname === ""));
+              const isActive =
+                pathname === link.href ||
+                (link.href === "/" && (pathname === "/" || pathname === ""));
               return (
                 <Link
                   key={link.name}
                   href={link.href}
-                  className={`font-sans text-[12px] font-medium tracking-wider pb-1 transition-all duration-150 ${isActive
-                    ? "text-primary border-b-2 border-primary"
-                    : "text-secondary hover:text-primary"
-                    }`}
+                  className={`font-sans text-[12px] font-medium tracking-wider pb-1 transition-all duration-150 ${
+                    isActive
+                      ? "text-primary border-b-2 border-primary"
+                      : "text-secondary hover:text-primary"
+                  }`}
                 >
                   {link.name}
                 </Link>
@@ -52,19 +58,21 @@ export default function Navbar() {
           >
             {/* Sun icon */}
             <span
-              className={`material-symbols-outlined text-[20px] absolute transition-all duration-300 ${theme === "light"
-                ? "opacity-100 rotate-0 scale-100"
-                : "opacity-0 rotate-90 scale-50"
-                }`}
+              className={`material-symbols-outlined text-[20px] absolute transition-all duration-300 ${
+                theme === "light"
+                  ? "opacity-100 rotate-0 scale-100"
+                  : "opacity-0 rotate-90 scale-50"
+              }`}
             >
               light_mode
             </span>
             {/* Moon icon */}
             <span
-              className={`material-symbols-outlined text-[20px] absolute transition-all duration-300 ${theme === "dark"
-                ? "opacity-100 rotate-0 scale-100"
-                : "opacity-0 -rotate-90 scale-50"
-                }`}
+              className={`material-symbols-outlined text-[20px] absolute transition-all duration-300 ${
+                theme === "dark"
+                  ? "opacity-100 rotate-0 scale-100"
+                  : "opacity-0 -rotate-90 scale-50"
+              }`}
             >
               dark_mode
             </span>
@@ -105,7 +113,9 @@ export default function Navbar() {
                     onClick={() => signOut({ callbackUrl: "/login" })}
                     className="w-full text-left font-sans text-[12px] font-medium text-error hover:bg-error-container/20 rounded-lg px-3 py-2 transition-colors cursor-pointer flex items-center gap-2"
                   >
-                    <span className="material-symbols-outlined text-[16px]">logout</span>
+                    <span className="material-symbols-outlined text-[16px]">
+                      logout
+                    </span>
                     Sign Out
                   </button>
                 </div>
